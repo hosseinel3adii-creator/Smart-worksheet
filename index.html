@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دفترچه هوشمند و دستیار حل سوال</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Tahoma, "Vazirmatn", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button, .file-btn {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, .file-btn:hover {
+      background: #f9fafb;
+      border-color: #cbd5e1;
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    button.danger:hover {
+      background: #fef2f2;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .colors {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .color-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .color-dot.active {
+      border-color: var(--text);
+      transform: scale(1.12);
+    }
+
+    .size-control {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .size-control input {
+      width: 68px;
+    }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      min-height: 0;
+    }
+
+    @media (max-width: 960px) {
+      body {
+        height: auto;
+        overflow: auto;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .chat-panel {
+        height: 520px;
+      }
+    }
+
+    .canvas-area {
+      padding: 16px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .page-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .stage-wrapper {
+      position: relative;
+      background: #ffffff;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #bgCanvas {
+      position: relative;
+      z-index: 1;
+    }
+
+    #drawCanvas {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+    }
+
+    .chat-panel {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .chat-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .api-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .api-row input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      direction: ltr;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .quick-actions button {
+      font-size: 12px;
+      padding: 5px 9px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #fafafa;
+    }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.bot {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      align-self: stretch;
+    }
+
+    .msg.user {
+      background: var(--primary);
+      color: #ffffff;
+      align-self: flex-start;
+      max-width: 90%;
+    }
+
+    .chat-input-area {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-input-area textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      height: 44px;
+    }
+
+    .status-note {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>دفترچه هوشمند</span>
+      <span class="brand-badge">PDF · عکس · Word</span>
+    </div>
+
+    <div class="toolbar">
+      <label class="file-btn">
+        باز کردن فایل
+        <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx" hidden />
+      </label>
+
+      <div class="divider"></div>
+
+      <button id="toolPen" class="active" title="قلم">قلم</button>
+      <button id="toolHighlighter" title="هایلایتر">هایلایتر</button>
+      <button id="toolText" title="تایپ متن">متن</button>
+      <button id="toolRect" title="مستطیل">مستطیل</button>
+      <button id="toolEraser" title="پاک‌کن">پاک‌کن</button>
+
+      <div class="divider"></div>
+
+      <div class="colors" id="colorPalette">
+        <button class="color-dot active" data-color="#1d4ed8" style="background:#1d4ed8" title="آبی"></button>
+        <button class="color-dot" data-color="#dc2626" style="background:#dc2626" title="قرمز"></button>
+        <button class="color-dot" data-color="#16a34a" style="background:#16a34a" title="سبز"></button>
+        <button class="color-dot" data-color="#111827" style="background:#111827" title="مشکی"></button>
+        <button class="color-dot" data-color="#facc15" style="background:#facc15" title="زرد"></button>
+      </div>
+
+      <div class="size-control">
+        <span>ضخامت</span>
+        <input type="range" id="strokeSize" min="1" max="24" value="3" />
+      </div>
+
+      <div class="divider"></div>
+
+      <button id="undoBtn" title="بازگشت">بازگشت</button>
+      <button id="clearDrawBtn" class="danger" title="پاک کردن دست‌خط">پاک کردن</button>
+      <button id="exportBtn" class="primary" title="ذخیره تصویر برگه">دانلود PNG</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="canvas-area">
+      <div class="page-bar">
+        <button id="prevPageBtn">صفحه قبلی</button>
+        <span id="pageIndicator">صفحه 1 از 1</span>
+        <button id="nextPageBtn">صفحه بعدی</button>
+      </div>
+
+      <div class="stage-wrapper" id="stageWrapper">
+        <canvas id="bgCanvas" width="760" height="980"></canvas>
+        <canvas id="drawCanvas" width="760" height="980"></canvas>
+      </div>
+
+      <div class="status-note" id="statusNote">
+        برگه نمونه بارگذاری شده است. می‌توانید فایل PDF، عکس یا Word باز کنید و روی برگه بنویسید.
+      </div>
+    </section>
+
+    <aside class="chat-panel">
+      <div class="chat-header">
+        <div class="chat-title-row">
+          <span>دستیار حل سوال (Gemini)</span>
+        </div>
+        <div class="api-row">
+          <input type="password" id="apiKeyInput" placeholder="کلید Gemini API را وارد کنید..." />
+          <button id="saveKeyBtn">ذخیره</button>
+        </div>
+        <div class="quick-actions">
+          <button id="solvePageBtn" class="primary">حل سوالات این صفحه</button>
+          <button id="checkAnswersBtn">بررسی پاسخ‌های من</button>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg bot">سلام! برگهٔ شما آماده است.
+۱. فایل PDF، عکس یا Word را باز کنید یا روی برگهٔ نمونه بنویسید.
+۲. کلید Gemini API را بالا وارد کنید.
+۳. سوال خود را بپرسید یا روی «حل سوالات این صفحه» بزنید تا تصویر برگه و دست‌خط شما تحلیل شود.</div>
+      </div>
+
+      <div class="chat-input-area">
+        <textarea id="chatInput" placeholder="سوال خود را درباره برگه بنویسید..."></textarea>
+        <button id="sendChatBtn" class="primary">ارسال</button>
+      </div>
+    </aside>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+  <script>
+    const bgCanvas = document.getElementById("bgCanvas");
+    const drawCanvas = document.getElementById("drawCanvas");
+    const bgCtx = bgCanvas.getContext("2d");
+    const drawCtx = drawCanvas.getContext("2d");
+    const statusNote = document.getElementById("statusNote");
+    const pageIndicator = document.getElementById("pageIndicator");
+
+    let currentTool = "pen";
+    let currentColor = "#1d4ed8";
+    let currentSize = 3;
+    let isDrawing = false;
+    let startX = 0;
+    let startY = 0;
+    let snapshotImage = null;
+
+    let pages = [];
+    let currentPageIndex = 0;
+
+    function getPageState() {
+      if (!pages[currentPageIndex]) {
+        pages[currentPageIndex] = {
+          renderBg: drawSampleWorksheet,
+          drawHistory: []
+        };
+      }
+      return pages[currentPageIndex];
+    }
+
+    function updatePageUI() {
+      pageIndicator.textContent = `صفحه ${currentPageIndex + 1} از ${Math.max(1, pages.length)}`;
+    }
+
+    function renderCurrentPage() {
+      const state = getPageState();
+      state.renderBg();
+      drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+      if (state.drawHistory.length > 0) {
+        const img = new Image();
+        img.onload = () => {
+          drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+          drawCtx.drawImage(img, 0, 0);
+        };
+        img.src = state.drawHistory[state.drawHistory.length - 1];
+      }
+      updatePageUI();
+    }
+
+    function saveStrokeSnapshot() {
+      const state = getPageState();
+      state.drawHistory.push(drawCanvas.toDataURL());
+      if (state.drawHistory.length > 30) {
+        state.drawHistory.shift();
+      }
+    }
+
+    function drawSampleWorksheet() {
+      bgCanvas.width = 760;
+      bgCanvas.height = 980;
+      drawCanvas.width = 760;
+      drawCanvas.height = 980;
+
+      bgCtx.fillStyle = "#ffffff";
+      bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+      bgCtx.strokeStyle = "#f1f5f9";
+      bgCtx.lineWidth = 1;
+      for (let y = 120; y < bgCanvas.height - 40; y += 34) {
+        bgCtx.beginPath();
+        bgCtx.moveTo(40, y);
+        bgCtx.lineTo(bgCanvas.width - 40, y);
+        bgCtx.stroke();
+      }
+
+      bgCtx.fillStyle = "#111827";
+      bgCtx.font = "bold 22px Tahoma, sans-serif";
+      bgCtx.textAlign = "right";
+      bgCtx.fillText("برگه تمرین نمونه — ریاضی و فیزیک", bgCanvas.width - 50, 65);
+
+      bgCtx.fillStyle = "#4b5563";
+      bgCtx.font = "14px Tahoma, sans-serif";
+      bgCtx.fillText("پاسخ سوالات زیر را با قلم یا ابزار متن روی برگه بنویسید:", bgCanvas.width - 50, 95);
+
+      bgCtx.fillStyle = "#111827";
+      bgCtx.font = "bold 16px Tahoma, sans-serif";
+      bgCtx.fillText("۱) حاصل عبارت 3x + 5 برای x = 4 چیست؟", bgCanvas.width - 50, 155);
+      bgCtx.fillText("۲) خودرویی با سرعت ثابت 72 کیلومتر بر ساعت در 2.5 ساعت چه مسافتی را طی می‌کند؟", bgCanvas.width - 50, 257);
+      bgCtx.fillText("۳) مساحت دایره‌ای به شعاع 7 سانتی‌متر را با عدد پی ≈ 22/7 حساب کنید.", bgCanvas.width - 50, 359);
+    }
+
+    pages = [{ renderBg: drawSampleWorksheet, drawHistory: [] }];
+    renderCurrentPage();
+
+    const toolButtons = {
+      pen: document.getElementById("toolPen"),
+      highlighter: document.getElementById("toolHighlighter"),
+      text: document.getElementById("toolText"),
+      rect: document.getElementById("toolRect"),
+      eraser: document.getElementById("toolEraser")
+    };
+
+    Object.entries(toolButtons).forEach(([tool, btn]) => {
+      btn.addEventListener("click", () => {
+        currentTool = tool;
+        Object.values(toolButtons).forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+
+    document.querySelectorAll(".color-dot").forEach((dot) => {
+      dot.addEventListener("click", () => {
+        currentColor = dot.dataset.color;
+        document.querySelectorAll(".color-dot").forEach((d) => d.classList.remove("active"));
+        dot.classList.add("active");
+      });
+    });
+
+    document.getElementById("strokeSize").addEventListener("input", (e) => {
+      currentSize = Number(e.target.value);
+    });
+
+    function getCanvasCoords(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const scaleX = drawCanvas.width / rect.width;
+      const scaleY = drawCanvas.height / rect.height;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      const { x, y } = getCanvasCoords(e);
+
+      if (currentTool === "text") {
+        const txt = prompt("متن مورد نظر را روی برگه وارد کنید:");
+        if (txt && txt.trim()) {
+          drawCtx.save();
+          drawCtx.globalCompositeOperation = "source-over";
+          drawCtx.globalAlpha = 1;
+          drawCtx.fillStyle = currentColor;
+          drawCtx.font = `${Math.max(14, currentSize * 5)}px Tahoma, sans-serif`;
+          drawCtx.textAlign = "right";
+          drawCtx.fillText(txt.trim(), x, y);
+          drawCtx.restore();
+          saveStrokeSnapshot();
+        }
+        return;
+      }
+
+      isDrawing = true;
+      startX = x;
+      startY = y;
+
+      if (currentTool === "rect") {
+        snapshotImage = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+        return;
+      }
+
+      drawCtx.save();
+      drawCtx.lineCap = "round";
+      drawCtx.lineJoin = "round";
+
+      if (currentTool === "eraser") {
+        drawCtx.globalCompositeOperation = "destination-out";
+        drawCtx.globalAlpha = 1;
+        drawCtx.lineWidth = currentSize * 4;
+      } else if (currentTool === "highlighter") {
+        drawCtx.globalCompositeOperation = "source-over";
+        drawCtx.globalAlpha = 0.35;
+        drawCtx.strokeStyle = currentColor;
+        drawCtx.lineWidth = currentSize * 5;
+      } else {
+        drawCtx.globalCompositeOperation = "source-over";
+        drawCtx.globalAlpha = 1;
+        drawCtx.strokeStyle = currentColor;
+        drawCtx.lineWidth = currentSize;
+      }
+
+      drawCtx.beginPath();
+      drawCtx.moveTo(x, y);
+    }
+
+    function moveDraw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const { x, y } = getCanvasCoords(e);
+
+      if (currentTool === "rect" && snapshotImage) {
+        drawCtx.putImageData(snapshotImage, 0, 0);
+        drawCtx.save();
+        drawCtx.strokeStyle = currentColor;
+        drawCtx.lineWidth = currentSize;
+        drawCtx.strokeRect(startX, startY, x - startX, y - startY);
+        drawCtx.restore();
+        return;
+      }
+
+      drawCtx.lineTo(x, y);
+      drawCtx.stroke();
+    }
+
+    function endDraw() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      if (currentTool !== "rect") {
+        drawCtx.closePath();
+        drawCtx.restore();
+      }
+      snapshotImage = null;
+      saveStrokeSnapshot();
+    }
+
+    drawCanvas.addEventListener("mousedown", startDraw);
+    drawCanvas.addEventListener("mousemove", moveDraw);
+    window.addEventListener("mouseup", endDraw);
+
+    drawCanvas.addEventListener("touchstart", startDraw, { passive: false });
+    drawCanvas.addEventListener("touchmove", moveDraw, { passive: false });
+    window.addEventListener("touchend", endDraw);
+
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      const state = getPageState();
+      state.drawHistory.pop();
+      drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+      if (state.drawHistory.length > 0) {
+        const img = new Image();
+        img.onload = () => drawCtx.drawImage(img, 0, 0);
+        img.src = state.drawHistory[state.drawHistory.length - 1];
+      }
+    });
+
+    document.getElementById("clearDrawBtn").addEventListener("click", () => {
+      const state = getPageState();
+      state.drawHistory = [];
+      drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+    });
+
+    document.getElementById("prevPageBtn").addEventListener("click", () => {
+      if (currentPageIndex > 0) {
+        currentPageIndex--;
+        renderCurrentPage();
+      }
+    });
+
+    document.getElementById("nextPageBtn").addEventListener("click", () => {
+      if (currentPageIndex < pages.length - 1) {
+        currentPageIndex++;
+        renderCurrentPage();
+      }
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const merged = document.createElement("canvas");
+      merged.width = bgCanvas.width;
+      merged.height = bgCanvas.height;
+      const mCtx = merged.getContext("2d");
+      mCtx.drawImage(bgCanvas, 0, 0);
+      mCtx.drawImage(drawCanvas, 0, 0);
+
+      const link = document.createElement("a");
+      link.download = `worksheet-page-${currentPageIndex + 1}.png`;
+      link.href = merged.toDataURL("image/png");
+      link.click();
+    });
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const ext = file.name.split(".").pop().toLowerCase();
+
+      if (["png", "jpg", "jpeg", "webp"].includes(ext)) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 820;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const w = Math.round(img.width * scale);
+            const h = Math.round(img.height * scale);
+
+            pages = [{
+              renderBg: () => {
+                bgCanvas.width = w;
+                bgCanvas.height = h;
+                drawCanvas.width = w;
+                drawCanvas.height = h;
+                bgCtx.fillStyle = "#ffffff";
+                bgCtx.fillRect(0, 0, w, h);
+                bgCtx.drawImage(img, 0, 0, w, h);
+              },
+              drawHistory: []
+            }];
+            currentPageIndex = 0;
+            renderCurrentPage();
+            statusNote.textContent = `تصویر «${file.name}» باز شد.`;
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+
+      if (ext === "pdf") {
+        if (!window.pdfjsLib) {
+          alert("کتابخانه PDF.js در دسترس نیست (اینترنت را بررسی کنید یا از عکس/متن استفاده کنید).");
+          return;
+        }
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+        const buffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+        const newPages = [];
+
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const viewport = page.getViewport({ scale: 1.35 });
+          const off = document.createElement("canvas");
+          off.width = viewport.width;
+          off.height = viewport.height;
+          await page.render({ canvasContext: off.getContext("2d"), viewport }).promise;
+
+          newPages.push({
+            renderBg: () => {
+              bgCanvas.width = off.width;
+              bgCanvas.height = off.height;
+              drawCanvas.width = off.width;
+              drawCanvas.height = off.height;
+              bgCtx.drawImage(off, 0, 0);
+            },
+            drawHistory: []
+          });
+        }
+
+        pages = newPages;
+        currentPageIndex = 0;
+        renderCurrentPage();
+        statusNote.textContent = `فایل PDF «${file.name}» با ${pdf.numPages} صفحه باز شد.`;
+        return;
+      }
+
+      if (ext === "docx") {
+        if (!window.mammoth) {
+          alert("کتابخانه Mammoth برای خواندن Word در دسترس نیست (اینترنت را بررسی کنید).");
+          return;
+        }
+        const buffer = await file.arrayBuffer();
+        const res = await mammoth.extractRawText({ arrayBuffer: buffer });
+        const lines = (res.value || "متنی در فایل یافت نشد.").split(/\r?\n/).filter((l) => l.trim());
+
+        pages = [{
+          renderBg: () => {
+            bgCanvas.width = 760;
+            bgCanvas.height = Math.max(980, lines.length * 32 + 120);
+            drawCanvas.width = bgCanvas.width;
+            drawCanvas.height = bgCanvas.height;
+
+            bgCtx.fillStyle = "#ffffff";
+            bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+            bgCtx.fillStyle = "#111827";
+            bgCtx.font = "bold 20px Tahoma, sans-serif";
+            bgCtx.textAlign = "right";
+            bgCtx.fillText(`محتوای فایل: ${file.name}`, bgCanvas.width - 40, 50);
+
+            bgCtx.font = "15px Tahoma, sans-serif";
+            let y = 95;
+            lines.forEach((line) => {
+              const wrapped = wrapText(bgCtx, line, bgCanvas.width - 80);
+              wrapped.forEach((wLine) => {
+                bgCtx.fillText(wLine, bgCanvas.width - 40, y);
+                y += 28;
+              });
+            });
+          },
+          drawHistory: []
+        }];
+        currentPageIndex = 0;
+        renderCurrentPage();
+        statusNote.textContent = `فایل Word «${file.name}» بارگذاری شد.`;
+      }
+    });
+
+    function wrapText(ctx, text, maxWidth) {
+      const words = text.split(" ");
+      const lines = [];
+      let current = "";
+      for (const word of words) {
+        const test = current ? `${current} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = word;
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatInput = document.getElementById("chatInput");
+
+    apiKeyInput.value = localStorage.getItem("gemini_api_key") || "";
+
+    document.getElementById("saveKeyBtn").addEventListener("click", () => {
+      localStorage.setItem("gemini_api_key", apiKeyInput.value.trim());
+      appendMessage("کلید API در مرورگر ذخیره شد.", "bot");
+    });
+
+    function appendMessage(text, role) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function getMergedPageBase64() {
+      const merged = document.createElement("canvas");
+      merged.width = bgCanvas.width;
+      merged.height = bgCanvas.height;
+      const mCtx = merged.getContext("2d");
+      mCtx.drawImage(bgCanvas, 0, 0);
+      mCtx.drawImage(drawCanvas, 0, 0);
+      return merged.toDataURL("image/jpeg", 0.85).split(",")[1];
+    }
+
+    async function askGemini(promptText) {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        appendMessage("لطفاً ابتدا کلید Gemini API را در کادر بالا وارد و ذخیره کنید.", "bot");
+        return;
+      }
+
+      appendMessage(promptText, "user");
+      const loadingMsg = document.createElement("div");
+      loadingMsg.className = "msg bot";
+      loadingMsg.textContent = "در حال تحلیل برگه و پاسخ‌گویی...";
+      chatMessages.appendChild(loadingMsg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      try {
+        const base64Image = getMergedPageBase64();
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `شما یک معلم و دستیار آموزشی دقیق به زبان فارسی هستید. تصویر صفحهٔ برگه و هرگونه دست‌خط یا متن نوشته‌شده روی آن را بررسی کنید و به درخواست زیر پاسخ واضح و گام‌به‌گام بدهید:\n\n${promptText}`
+                  },
+                  {
+                    inlineData: {
+                      mimeType: "image/jpeg",
+                      data: base64Image
+                    }
+                  }
+                ]
+              }
+            ]
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error?.message || "خطا در ارتباط با سرویس Gemini");
+        }
+
+        const reply =
+          data.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text)
+            .filter(Boolean)
+            .join("\n") || "پاسخی دریافت نشد.";
+
+        loadingMsg.textContent = reply;
+      } catch (err) {
+        loadingMsg.textContent = `خطا: ${err.message}`;
+      }
+    }
+
+    document.getElementById("sendChatBtn").addEventListener("click", () => {
+      const text = chatInput.value.trim();
+      if (!text) return;
+      chatInput.value = "";
+      askGemini(text);
+    });
+
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById("sendChatBtn").click();
+      }
+    });
+
+    document.getElementById("solvePageBtn").addEventListener("click", () => {
+      askGemini("لطفاً تمام سوالات موجود در این صفحه را به صورت تشریحی و مرحله‌به‌مرحله حل کن.");
+    });
+
+    document.getElementById("checkAnswersBtn").addEventListener("click", () => {
+      askGemini("لطفاً پاسخ‌ها یا دست‌خط‌هایی که کاربر روی این برگه نوشته است را بررسی کن، درستی یا نادرستی آن‌ها را بگو و راه حل صحیح را توضیح بده.");
+    });
+  </script>
+</body>
+</html>
